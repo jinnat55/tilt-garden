@@ -1,0 +1,14 @@
+{
+  "appId": "com.jinnat55.tiltgarden",
+  "appName": "Tilt Garden",
+  "webDir": "www",
+  "backgroundColor": "#241650",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

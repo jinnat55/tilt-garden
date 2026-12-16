@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tilt Garden</title>
+<meta name="claude:search" content="Tilt Garden is a 3D gravity puzzle game. Turn a floating island so that water drops fall into seeds, using stones, grates and embers across 30 levels. Playable in English or Bengali.">
+<style>
+/*FONTS*/
+:root{--ink:#fff8ec;--dim:#d9ceef;--sun:#ffd166;--sun2:#ff9f5a;--glass:rgba(40,26,84,.62);--line:rgba(255,255,255,.2)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:#241650;color:var(--ink);font-family:'Baloo',system-ui,sans-serif;touch-action:manipulation}
+body{background:radial-gradient(120% 70% at 50% 112%,#ff9f7a 0,#c5609a 30%,transparent 62%),radial-gradient(90% 60% at 50% 40%,#5a47b8 0,transparent 70%),linear-gradient(#150c36,#35206e 55%,#6a3a86)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 14px) 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 14px);pointer-events:none}
+.screen[hidden]{display:none}
+button{pointer-events:auto;font:inherit;font-weight:700;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:8px 16px;min-height:48px;box-shadow:0 4px 0 rgba(12,6,36,.45),inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(12,6,36,.45)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.primary{background:linear-gradient(#ffe08a,var(--sun2));color:#3b1d52;border:0;font-size:1.45rem;font-weight:800;border-radius:26px;box-shadow:0 6px 0 #a3492f,0 14px 30px rgba(255,160,90,.35)}
+#title{justify-content:space-between;text-align:center}
+h1{font-size:clamp(2.9rem,14vw,4.6rem);font-weight:800;line-height:1.35;padding-top:.1em;margin-top:2vh;background:linear-gradient(#fff 35%,#ffd9a0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 rgba(38,16,82,.85))}
+#title p{color:var(--dim);max-width:19em;margin:0 auto;font-size:1.05rem}
+.stack{display:flex;flex-direction:column;gap:14px;width:min(100%,290px);margin-bottom:2vh}
+.pair{display:flex;gap:10px}.pair>*{flex:1}
+#map{background:rgba(21,12,54,.82);backdrop-filter:blur(7px);pointer-events:auto}
+header{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#grid{width:min(100%,460px);overflow-y:auto;pointer-events:auto;margin-top:8px;padding-bottom:20px}
+#grid h3{margin:16px 4px 8px;font-size:1.1rem;color:var(--sun)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row button{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:8px}
+.row b{font-size:1.4rem}.row small{color:var(--sun);letter-spacing:2px}
+.row .now{border:2px solid var(--sun)}
+#hud{justify-content:space-between}
+.top{width:min(100%,460px);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:center}
+.top b{display:block;font-size:1.35rem;line-height:1.25}.top span{color:var(--dim);font-size:.9rem}
+.stats{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.stats span{background:var(--glass);border-radius:99px;padding:2px 14px;font-weight:700}
+#tip{margin:8px auto 0;max-width:22em;text-align:center;background:rgba(255,248,236,.95);color:#35205c;border-radius:16px;padding:8px 14px;font-weight:700;line-height:1.4;opacity:0;transition:opacity .25s}
+#tip.on{opacity:1}
+.bottom{width:min(100%,460px);display:grid;gap:12px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:56px 56px;gap:10px;justify-content:center}
+.tilt{display:grid;place-items:center;padding:0;background:rgba(70,48,140,.8)}
+.tilt svg{width:30px;height:30px;fill:currentColor}
+#t-away{grid-area:1/2}#t-left{grid-area:2/1}#t-near{grid-area:2/2}#t-right{grid-area:2/3}
+.tilt.hint{background:var(--sun);color:#3b1d52;animation:pulse .7s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 9px rgba(255,209,102,.3)}}
+.tools{display:flex;gap:10px}.tools button{flex:1;padding:6px}
+#win,#menu{justify-content:flex-end;background:linear-gradient(transparent 35%,rgba(19,9,48,.9) 75%);pointer-events:auto}
+#menu{justify-content:center;background:rgba(19,9,48,.85)}
+#winStars{font-size:4rem;display:flex;gap:6px;color:rgba(255,255,255,.18)}
+#winStars i{font-style:normal}#winStars i.on{color:var(--sun);text-shadow:0 0 22px rgba(255,190,80,.8);animation:pop .5s var(--d) backwards cubic-bezier(.2,2,.4,1)}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+h2{font-size:2rem;text-align:center;line-height:1.3}
+#winInfo{color:var(--dim);margin-bottom:16px}
+.nogl::after{content:'This device could not start 3D graphics.';position:fixed;inset:40% 20px;text-align:center}
+@media (max-height:640px){.pad{grid-template-rows:46px 46px}button{min-height:44px}h1{margin-top:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="screen" id="title" hidden>
+  <div><h1 data-t="name">Tilt Garden</h1><p data-t="tagline"></p></div>
+  <div class="stack"><button class="primary" id="play" data-t="play">Play</button>
+  <button id="levelsBtn" data-t="levels"></button>
+  <div class="pair"><button id="soundBtn"></button><button id="langBtn" data-t="langName"></button></div></div>
+</div>
+<div class="screen" id="map" hidden><header><button id="mapBack" data-t="back"></button><span id="total"></span></header><div id="grid"></div></div>
+<div class="screen" id="hud" hidden>
+  <div><div class="top"><button id="menuBtn" data-t="menu"></button><div><b id="lvl"></b><span id="chap"></span></div><button id="restart" data-t="restart"></button></div>
+  <div class="stats"><span id="moves"></span><span id="par"></span></div><div id="tip" role="status"></div></div>
+  <div class="bottom"><div class="pad">
+    <button class="tilt" id="t-away" aria-label="Tilt away"><svg viewBox="0 0 24 24"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
+    <button class="tilt" id="t-left" aria-label="Tilt left"><svg viewBox="0 0 24 24"><path d="M4 12l10-8v5h6v6h-6v5z"/></svg></button>
+    <button class="tilt" id="t-near" aria-label="Tilt toward you"><svg viewBox="0 0 24 24"><path d="M12 20L4 10h5V4h6v6h5z"/></svg></button>
+    <button class="tilt" id="t-right" aria-label="Tilt right"><svg viewBox="0 0 24 24"><path d="M20 12l-10 8v-5H4V9h6V4z"/></svg></button>
+  </div><div class="tools"><button id="undo" data-t="undo"></button><button id="hintBtn" data-t="hint"></button></div></div>
+</div>
+<div class="screen" id="win" hidden><div id="winStars"></div><h2 id="winTitle"></h2><p id="winInfo"></p>
+  <div class="stack"><button class="primary" id="next"></button><button id="again" data-t="again"></button></div></div>
+<div class="screen" id="menu" hidden><div class="stack"><button class="primary" id="resume" data-t="resume"></button><button id="toMap" data-t="levels"></button></div></div>
+<script>/*APP*/</script>
+</body></html>
