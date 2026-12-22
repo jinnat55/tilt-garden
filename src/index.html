@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tilt Garden</title>
-<meta name="claude:search" content="Tilt Garden is a 3D gravity puzzle game. Turn a floating island so that water drops fall into seeds, using stones, grates and embers across 30 levels. Playable in English or Bengali.">
+<meta name="claude:search" content="Tilt Garden is a 3D gravity puzzle game. Turn a floating island so that water drops fall into seeds. 90 levels, a daily garden, and an island studio where every puzzle you build is checked solvable. English and Bengali.">
 <style>
 /*FONTS*/
 :root{--ink:#fff8ec;--dim:#d9ceef;--sun:#ffd166;--sun2:#ff9f5a;--glass:rgba(40,26,84,.62);--line:rgba(255,255,255,.2)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{height:100%;overflow:hidden;background:#241650;color:var(--ink);font-family:'Baloo',system-ui,sans-serif;touch-action:manipulation}
-body{background:radial-gradient(120% 70% at 50% 112%,#ff9f7a 0,#c5609a 30%,transparent 62%),radial-gradient(90% 60% at 50% 40%,#5a47b8 0,transparent 70%),linear-gradient(#150c36,#35206e 55%,#6a3a86)}
+body{--s0:#150c36;--s1:#35206e;--s2:#6a3a86;--glow:#ff9f7a;background:radial-gradient(120% 70% at 50% 112%,var(--glow) 0,var(--s2) 34%,transparent 64%),linear-gradient(var(--s0),var(--s1) 55%,var(--s2));transition:background .6s}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 14px) 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 14px);pointer-events:none}
 .screen[hidden]{display:none}
@@ -22,6 +22,10 @@ h1{font-size:clamp(2.9rem,14vw,4.6rem);font-weight:800;line-height:1.35;padding-
 #title p{color:var(--dim);max-width:19em;margin:0 auto;font-size:1.05rem}
 .stack{display:flex;flex-direction:column;gap:14px;width:min(100%,290px);margin-bottom:2vh}
 .pair{display:flex;gap:10px}.pair>*{flex:1}
+#settings,#islands{background:rgba(21,12,54,.82);backdrop-filter:blur(7px);pointer-events:auto}
+#studio header,#settings header,#islands header{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center}
+#studio{pointer-events:none}
+.sth{gap:8px}.sth input{flex:1;min-width:0;height:48px}
 #map{background:rgba(21,12,54,.82);backdrop-filter:blur(7px);pointer-events:auto}
 header{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center;font-weight:700}
 #grid{width:min(100%,460px);overflow-y:auto;pointer-events:auto;margin-top:8px;padding-bottom:20px}
@@ -53,6 +57,45 @@ header{width:min(100%,460px);display:flex;justify-content:space-between;align-it
 h2{font-size:2rem;text-align:center;line-height:1.3}
 #winInfo{color:var(--dim);margin-bottom:16px}
 .nogl::after{content:'This device could not start 3D graphics.';position:fixed;inset:40% 20px;text-align:center}
+
+.badge{display:inline-block;background:var(--sun);color:#3b1d52;border-radius:99px;padding:0 10px;font-size:.85rem;margin-left:6px}
+.pair3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row5{grid-template-columns:repeat(3,1fr)}
+#grid button:disabled b{opacity:.5}
+.panel{width:min(100%,460px);background:rgba(28,16,66,.88);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;padding:10px;display:grid;gap:7px;pointer-events:auto;max-height:64vh;overflow-y:auto}
+.panel.gone{display:none}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.acts button{padding:4px 2px;min-height:44px;font-size:.88rem;border-radius:14px}.acts .primary{font-size:.95rem;border-radius:14px;box-shadow:0 4px 0 #a3492f}
+.fill{flex:1}
+.seg{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.seg button{min-height:40px;min-width:40px;padding:4px 8px}.seg .on{background:var(--sun);color:#3b1d52}
+.seg span{flex:1;text-align:center;font-weight:700;white-space:nowrap;font-size:.95rem}
+.egrid{display:grid;gap:4px;justify-content:center}
+.egrid button{width:44px;height:44px;min-height:0;padding:0;font-size:1.2rem;border-radius:12px;background:rgba(255,255,255,.08);box-shadow:none}
+.egrid.n5 button{width:40px;height:40px;font-size:1rem}
+.egrid button.fill1{background:rgba(255,255,255,.2)}
+.tools2{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.tools2 button{min-height:42px;padding:0;font-size:1.15rem;border-radius:12px;box-shadow:none}
+.tools2 button.sel{background:var(--sun);color:#3b1d52}
+.pa{color:#7fe9ff;font-weight:800}.pb{color:#ff8fe0;font-weight:800}
+.tools2 .pa,.tools2 .pb{font-size:1rem}
+#eStatus{min-height:1.6em;text-align:center;font-weight:700}
+#eStatus.ok{color:#9dffb8}#eStatus.bad{color:#ffb4a8}
+input,textarea{font:inherit;font-weight:700;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:14px;padding:8px 12px;width:100%;pointer-events:auto;user-select:text;-webkit-user-select:text}
+textarea{min-height:90px;resize:none;font-family:monospace;word-break:break-all}
+.dlg{background:rgba(19,9,48,.9);justify-content:center;pointer-events:auto}
+.dlg .panel{max-height:none}
+.list{width:min(100%,460px);overflow-y:auto;pointer-events:auto;display:grid;gap:10px;margin-top:10px}
+.item{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:grid;gap:8px}
+.item b{font-size:1.15rem}.item small{color:var(--dim)}
+.item .pair button{min-height:40px;padding:4px 8px}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--glass);border-radius:16px;padding:6px 8px 6px 16px;font-weight:700}
+.setrow button{min-width:110px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 78px);transform:translateX(-50%);background:rgba(255,248,236,.96);color:#35205c;border-radius:16px;padding:8px 16px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+#dailyInfo{color:var(--sun);font-weight:700;margin-bottom:6px}
+.ghost{background:transparent;box-shadow:none;border:0;color:var(--dim);text-decoration:underline;font-weight:600;min-height:36px}
+@media (max-height:720px){.egrid button{width:38px;height:38px}.egrid.n5 button{width:36px;height:36px}.tools2 button{min-height:36px}.panel{gap:5px;padding:8px}.seg button{min-height:36px}#eStatus{min-height:1.3em;font-size:.9rem}}
+.acts{position:sticky;bottom:-8px;background:rgba(28,16,66,.97);padding-top:4px}
 @media (max-height:640px){.pad{grid-template-rows:46px 46px}button{min-height:44px}h1{margin-top:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -60,8 +103,9 @@ h2{font-size:2rem;text-align:center;line-height:1.3}
 <div class="screen" id="title" hidden>
   <div><h1 data-t="name">Tilt Garden</h1><p data-t="tagline"></p></div>
   <div class="stack"><button class="primary" id="play" data-t="play">Play</button>
-  <button id="levelsBtn" data-t="levels"></button>
-  <div class="pair"><button id="soundBtn"></button><button id="langBtn" data-t="langName"></button></div></div>
+  <button id="dailyBtn"><span data-t="daily"></span><span class="badge" id="streakBadge" hidden></span></button>
+  <div class="pair"><button id="levelsBtn" data-t="levels"></button><button id="studioBtn" data-t="studio"></button></div>
+  <div class="pair"><button id="islandsBtn" data-t="islands"></button><button id="setBtn" data-t="settings"></button></div></div>
 </div>
 <div class="screen" id="map" hidden><header><button id="mapBack" data-t="back"></button><span id="total"></span></header><div id="grid"></div></div>
 <div class="screen" id="hud" hidden>
@@ -74,8 +118,27 @@ h2{font-size:2rem;text-align:center;line-height:1.3}
     <button class="tilt" id="t-right" aria-label="Tilt right"><svg viewBox="0 0 24 24"><path d="M20 12l-10 8v-5H4V9h6V4z"/></svg></button>
   </div><div class="tools"><button id="undo" data-t="undo"></button><button id="hintBtn" data-t="hint"></button></div></div>
 </div>
-<div class="screen" id="win" hidden><div id="winStars"></div><h2 id="winTitle"></h2><p id="winInfo"></p>
-  <div class="stack"><button class="primary" id="next"></button><button id="again" data-t="again"></button></div></div>
+<div class="screen" id="win" hidden><div id="winStars"></div><h2 id="winTitle"></h2><p id="winInfo"></p><p id="dailyInfo" hidden></p>
+  <div class="stack"><button class="primary" id="next"></button><div class="pair"><button id="again" data-t="again"></button><button id="shareBtn" data-t="share"></button></div></div></div>
 <div class="screen" id="menu" hidden><div class="stack"><button class="primary" id="resume" data-t="resume"></button><button id="toMap" data-t="levels"></button></div></div>
+
+<div class="screen" id="settings" hidden><header><button id="setBack" data-t="back"></button><b data-t="settings"></b><span></span></header>
+  <div class="list" id="setList"></div></div>
+<div class="screen" id="studio" hidden>
+  <header class="sth"><button id="stBack" data-t="back"></button><input id="eName" maxlength="24" autocomplete="off"><button id="stEye" aria-label="Preview">👁</button><button id="stIslands" aria-label="My islands">📁</button></header>
+  <div class="fill"></div>
+  <div class="panel" id="stPanel">
+    <div class="seg"><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button id="layDn" aria-label="Layer down">▼</button><span id="layTxt"></span><button id="layUp" aria-label="Layer up">▲</button></div>
+    <div class="egrid" id="eGrid"></div>
+    <div class="tools2" id="eTools"></div>
+    <div id="eStatus" role="status"></div>
+    <div class="acts"><button class="primary" id="eTest" data-t="eTest"></button><button id="eSave" data-t="eSave"></button><button id="eCode" data-t="eCode"></button><button id="eImport" data-t="eImport"></button></div>
+  </div></div>
+<div class="screen" id="islands" hidden><header><button id="isBack" data-t="back"></button><b data-t="islands"></b><button id="isNew" data-t="studio"></button></header><div class="list" id="isList"></div></div>
+<div class="screen dlg" id="codeDlg" hidden><div class="panel"><b id="codeTitle"></b><textarea id="codeBox" readonly></textarea>
+  <div class="pair"><button class="primary" id="codeShare" style="font-size:1.1rem;border-radius:18px" data-t="share"></button><button id="codeCopy" data-t="codeCopy"></button></div><button id="codeClose" data-t="codeClose"></button></div></div>
+<div class="screen dlg" id="impDlg" hidden><div class="panel"><b data-t="importTitle"></b><textarea id="impBox"></textarea><div id="impMsg" id2="x" style="min-height:1.4em;text-align:center;font-weight:700"></div>
+  <div class="pair"><button class="primary" id="impAdd" style="font-size:1.1rem;border-radius:18px" data-t="importAdd"></button><button id="impClose" data-t="codeClose"></button></div></div></div>
+<div id="toast" role="status"></div>
 <script>/*APP*/</script>
 </body></html>

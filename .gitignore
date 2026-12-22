@@ -4,3 +4,13 @@ shot*.png
 sheet.png
 *.jks
 *.keystore
+sheet*.png
+t_*.png
+s_*.png
+tools/out-*.json
+tools/log-*.txt
+android/app/build/
+android/.gradle/
+android/build/
+android/app/src/main/assets/public/
+smoke/

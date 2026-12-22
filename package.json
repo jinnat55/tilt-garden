@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "build": "node build.mjs",
-    "levels": "node tools/gen.mjs"
+    "levels": "node tools/gen.mjs",
+    "monetize": "node tools/monetize.mjs"
   },
   "keywords": [],
   "author": "",
@@ -13,7 +14,9 @@
   "dependencies": {
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "@capacitor/status-bar": "^9.0.2",
     "@fontsource/baloo-da-2": "^5.3.1",
     "three": "^0.187.0"
@@ -23,5 +26,6 @@
     "@capacitor/cli": "^8.7.1",
     "esbuild": "^0.28.2"
   },
-  "private": true
+  "private": true,
+  "type": "module"
 }

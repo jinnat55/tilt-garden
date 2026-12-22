@@ -34,14 +34,21 @@ async def main():
         pg=await b.new_page(viewport={'width':360,'height':640},device_scale_factor=3)
         await pg.goto('file:///home/claude/tg/www/index.html'); await pg.wait_for_timeout(2500)
         async def shot(n): await pg.screenshot(path=f'store/screenshots/{n}.png')
+        await pg.evaluate("__game.save.quality='high'; __game.world.setAutoQuality(false); __game.world.setQuality(2,false)"); await pg.wait_for_timeout(1000)
         await shot('1-title')
-        for n,i in (('2-stones',8),('3-grates',14),('4-embers',20),('5-skygarden',27)):
+        for n,i in (('2-wormholes',31),('3-cracked',46),('4-grates',14),('5-twins',61),('6-grand',80)):
             await pg.evaluate(f'__game.load({i})'); await pg.wait_for_timeout(2500); await shot(n)
+        await pg.evaluate('__game.openStudio()'); await pg.wait_for_timeout(600)
+        await pg.click('[data-n="3"]'); await pg.click('#eTools [data-k="#"]')
+        for x,z in ((1,0),(1,2)): await pg.click(f'#eGrid [data-x="{x}"][data-z="{z}"]')
+        await pg.click('#eTools [data-k="s"]'); await pg.click('#eGrid [data-x="0"][data-z="1"]')
+        await pg.click('#eTools [data-k="w"]'); await pg.click('#eGrid [data-x="2"][data-z="1"]')
+        await pg.wait_for_timeout(2200); await shot('7-studio')
         await pg.evaluate('__game.load(2)'); await pg.wait_for_timeout(2500)
         for _ in range(6):
             if await pg.evaluate('__game.state().screen')!='hud': break
-            await pg.click('#hintBtn'); await pg.click('.tilt.hint'); await pg.wait_for_timeout(4000)
-        await pg.wait_for_timeout(2000); await shot('6-bloom')
+            await pg.click('#hintBtn'); await pg.wait_for_timeout(1500); await pg.click('.tilt.hint'); await pg.wait_for_timeout(4000)
+        await pg.wait_for_timeout(2000); await shot('8-bloom')
         hero=await pg.screenshot()
         await pg.evaluate('__game.load(14)'); await pg.wait_for_timeout(2500)
         await pg.evaluate("document.getElementById('hud').hidden=true"); await pg.wait_for_timeout(500)
