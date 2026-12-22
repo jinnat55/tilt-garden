@@ -17,7 +17,7 @@ import {Capacitor} from '@capacitor/core';
 
 const $=id=>document.getElementById(id);
 const store={ get(){try{return JSON.parse(localStorage.getItem('tiltgarden'))||{};}catch{return {};}}, put(){try{localStorage.setItem('tiltgarden',JSON.stringify(save));}catch{}} };
-const save=Object.assign({stars:{},sound:true,music:true,haptics:true,quality:'auto',qAuto:2,islands:[],daily:{last:-9999,streak:0,best:{}},hint:{day:-1,left:3},lang:(navigator.language||'en').startsWith('bn')?'bn':'en'},store.get());
+const save=Object.assign({stars:{},sound:true,music:true,haptics:true,quality:'auto',qAuto:2,arrows:true,islands:[],daily:{last:-9999,streak:0,best:{}},hint:{day:-1,left:3},lang:(navigator.language||'en').startsWith('bn')?'bn':'en'},store.get());
 audio.setSound(save.sound); audio.setMusic(save.music);
 let world;
 try{ world=createWorld($('c')); }catch(e){ document.body.classList.add('nogl'); throw e; }
@@ -61,7 +61,7 @@ function texts(){
   document.documentElement.lang=save.lang;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   const s=streakNow(); $('streakBadge').hidden=!s; $('streakBadge').textContent='🔥 '+num(s);
-  $('eName').placeholder=t('eNameDef');
+  $('eName').placeholder=t('eNameDef'); document.querySelector('#hud .pad').hidden=!save.arrows;
   if(screen==='settings') renderSettings(); if(screen==='islands') renderIslands(); if(screen==='studio'){ studioDraw(); studioStatus(...(studioStatus.last||[])); }
   if(playing) hud();
 }
@@ -86,13 +86,13 @@ function start(level,m,theme,i=0){
 }
 const loadStory=i=>start({...LEVELS[i]},'story',chapterOf(i),i);
 const loadDaily=()=>{ const n=today(); start(dailyLevel(n),'daily',((n%9)+9)%9,0); };
-async function tilt(side){
+async function tilt(side,base){
   if(busy||screen!=='hud') return;
   audio.unlock(); unhint(); hintToken++;
-  const q=world.rotationFor(side), ng=world.localGravity(q);
-  if(ng===g) return;
+  const q=world.rotationFor(side,base), ng=world.localGravity(q);
+  if(ng===g){ if(base) world.rotateTo(base,160); return; }
   busy=true; say(mode==='story'&&idx<3?t('tips')[idx]:'');
-  history.push({cells,g,moves,q:world.quaternion.clone()});
+  history.push({cells,g,moves,q:(base||world.quaternion).clone()});
   audio.sfx.turn(); buzz(ImpactStyle.Light);
   world.orient(ng);
   await world.rotateTo(q);
@@ -146,7 +146,7 @@ function win(){
     extra=`🔥 ${f(t('dailyStreak'),{n:num(D.streak)})} · ${t('comeBack')}`;
   } else if(mode==='island'){ const il=save.islands.find(x=>x.id===cur.id); if(il) il.stars=Math.max(il.stars||0,stars); }
   store.put();
-  world.celebrate(); audio.sfx.win(); say(''); lastWin={stars,moves,par};
+  world.celebrate(); world.bloomShow(i=>audio.sfx.petal(i)); audio.sfx.win(); say(''); lastWin={stars,moves,par};
   setTimeout(()=>{
     if(screen!=='hud'&&screen!=='menu') return;
     $('winStars').innerHTML=[1,2,3].map(k=>`<i class="${k<=stars?'on':''}" style="--d:${k*.18}s">★</i>`).join('');
@@ -157,7 +157,7 @@ function win(){
     $('next').textContent= mode==='story'? (last?t('levels'):t('next')) : mode==='daily'? t('menu') : mode==='test'? t('backToEditor') : t('backToIslands');
     $('shareBtn').hidden=mode==='test';
     show('win'); texts();
-  },1100);
+  },2600);
 }
 let lastWin=null;
 function next(){
@@ -228,7 +228,7 @@ function renderSettings(){
   const row=(label,id,val)=>`<div class="setrow"><span>${label}</span><button id="${id}">${val}</button></div>`;
   $('setList').innerHTML=
     row(t('setSound'),'sSound',save.sound?t('on'):t('off'))+row(t('setMusic'),'sMusic',save.music?t('on'):t('off'))+
-    row(t('setHaptics'),'sHap',save.haptics?t('on'):t('off'))+row(t('setQuality'),'sQual',t(QN[save.quality]))+
+    row(t('setHaptics'),'sHap',save.haptics?t('on'):t('off'))+row(t('setArrows'),'sArr',save.arrows?t('on'):t('off'))+row(t('setQuality'),'sQual',t(QN[save.quality]))+
     row(t('setLang'),'sLang',t('langName'))+
     (monet.active()?row(t('supporter'),'sSup','★'):'')+
     row(t('setReset'),'sReset',resetArmed?t('resetAsk'):'✕')+
@@ -239,6 +239,7 @@ $('setList').addEventListener('click',async e=>{
   if(id==='sSound'){ save.sound=!save.sound; audio.setSound(save.sound); }
   else if(id==='sMusic'){ save.music=!save.music; audio.setMusic(save.music); }
   else if(id==='sHap'){ save.haptics=!save.haptics; if(save.haptics) buzz(ImpactStyle.Medium); }
+  else if(id==='sArr'){ save.arrows=!save.arrows; }
   else if(id==='sQual'){ save.quality=QUAL[(QUAL.indexOf(save.quality)+1)%QUAL.length]; applyQuality(); }
   else if(id==='sLang'){ save.lang=save.lang==='bn'?'en':'bn'; }
   else if(id==='sSup'){ if(await monet.buySupporter()) toast(t('supporterThanks')); }
@@ -364,10 +365,27 @@ on('undo',undo); on('hintBtn',hint); on('restart',()=>{if(!busy){audio.sfx.tap()
 on('menuBtn',()=>{ if(!busy){ $('toMap').textContent=mode==='story'?t('levels'):mode==='test'?t('backToEditor'):mode==='island'?t('backToIslands'):t('menu'); show('menu'); } }); on('resume',()=>show('hud')); on('toMap',()=>back(true));
 on('next',next); on('again',again); on('shareBtn',shareResult);
 
-let drag=null;
-$('c').addEventListener('pointerdown',e=>{audio.unlock(); if(screen==='hud'||screen==='studio'){drag={x:e.clientX,y:e.clientY}; $('c').setPointerCapture(e.pointerId);}});
-$('c').addEventListener('pointermove',e=>{if(drag){world.drag(e.clientX-drag.x,e.clientY-drag.y); drag={x:e.clientX,y:e.clientY};}});
-for(const ev of ['pointerup','pointercancel']) $('c').addEventListener(ev,()=>{if(drag){drag=null; world.snap();}});
+// Swipe the island to tilt it; hold still for a moment, then drag, to look around. In the studio a drag just looks around.
+const SWIPE=46; let ptr=null;
+function swipeSide(dx,dy){ const ax=Math.abs(dx), ay=Math.abs(dy); if(Math.hypot(dx,dy)<14) return null; if(ax>ay*1.25) return dx<0?'left':'right'; if(ay>ax*1.25) return dy<0?'away':'near'; return null; }
+$('c').addEventListener('pointerdown',e=>{
+  audio.unlock(); if(screen!=='hud'&&screen!=='studio') return; if(screen==='hud'&&busy) return;
+  ptr={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mode:screen==='studio'?'look':'tilt',side:null,armed:false,base:world.quaternion.clone()};
+  if(ptr.mode==='tilt') ptr.timer=setTimeout(()=>{ if(ptr&&!ptr.side){ ptr.mode='look'; buzz(ImpactStyle.Light); } },380);
+  $('c').setPointerCapture(e.pointerId);
+});
+$('c').addEventListener('pointermove',e=>{
+  if(!ptr) return; const dx=e.clientX-ptr.x, dy=e.clientY-ptr.y;
+  if(ptr.mode==='look'){ world.drag(e.clientX-ptr.lx,e.clientY-ptr.ly); ptr.lx=e.clientX; ptr.ly=e.clientY; return; }
+  const side=swipeSide(dx,dy), d=Math.hypot(dx,dy); if(side) clearTimeout(ptr.timer);
+  ptr.side=side; world.preview(ptr.base,side,d/110);
+  const armed=!!side&&d>=SWIPE; if(armed&&!ptr.armed) buzz(ImpactStyle.Light); ptr.armed=armed;
+});
+for(const ev of ['pointerup','pointercancel']) $('c').addEventListener(ev,e=>{
+  if(!ptr) return; const p=ptr; ptr=null; clearTimeout(p.timer);
+  if(p.mode==='look'){ world.snap(); return; }
+  if(ev==='pointerup'&&p.armed&&p.side) tilt(p.side,p.base); else world.rotateTo(p.base,160);
+});
 addEventListener('keydown',e=>{ if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'away',ArrowDown:'near'}[e.key]; if(k){e.preventDefault(); tilt(k);} else if(e.key==='z') undo(); else if(e.key==='Escape') back(); });
 function back(fromMenu){
   if(screen==='menu'&&!fromMenu) return show('hud');

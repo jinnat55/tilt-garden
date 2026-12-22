@@ -50,5 +50,6 @@ export const sfx={
   warp:()=>{tone(420,.28,{type:'sine',vol:.14,slide:2.6}); tone(1100,.3,{type:'triangle',vol:.06,slide:.4,at:.06});},
   smash:()=>{tone(130,.22,{type:'sawtooth',vol:.14,slide:.4}); tone(900,.12,{type:'square',vol:.05,slide:.3});},
   win:()=>[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,1.1,{at:i*.11,type:'triangle',vol:.17})),
+  petal:i=>{ const P=[0,2,4,7,9], k=Math.min(i,24); tone(392*Math.pow(2,(P[k%5]+12*Math.floor(k/5))/12),.55,{vol:.07}); },
   no:()=>tone(150,.15,{type:'square',vol:.07}),
 };

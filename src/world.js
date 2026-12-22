@@ -46,12 +46,13 @@ export function createWorld(canvas){
   // ---- shared geometry and materials
   const std=o=>new THREE.MeshStandardMaterial(o);
   const M={
-    rock:std({map:noiseTexture('#6a5a92',['#3d3064','#9a86c4','#4f4278']),roughness:.86,envMapIntensity:.35}),
+    rock:std({map:noiseTexture('#6a5a92',['#5a4b84','#7a6aa4','#5f5088'],380),roughness:.86,envMapIntensity:.35}),
     moss:std({map:noiseTexture('#2fa86f',['#14704a','#8fdc6a','#1f8c5c']),roughness:.9,envMapIntensity:.35}),
     stone:std({color:0xc9782f,roughness:.6,metalness:.15,flatShading:true}),
     water:new THREE.MeshPhysicalMaterial({color:0x12a8ff,emissive:0x0058e0,emissiveIntensity:.8,roughness:.06,clearcoat:1,transparent:true,opacity:.9}),
     ember:std({color:0x882000,emissive:0xff4a00,emissiveMap:noiseTexture('#c8551a',['#3a0800','#ffd257','#7a1500'],500),emissiveIntensity:1.1,map:noiseTexture('#ff8a3d',['#4a0d00','#ffd257','#8a1c00'],500),roughness:.5}),
     metal:std({color:0xffd98a,roughness:.28,metalness:.9}),
+    frame:std({color:0xe8dcc0,roughness:.45,metalness:.35,transparent:true,opacity:.55}),
     soil:std({color:0x7a4a3a,roughness:.95}),
     trunk:std({color:0x8a5a3c,roughness:.9}),
     leaf:std({color:0x5fe0a0,roughness:.6,flatShading:true}),
@@ -76,6 +77,7 @@ export function createWorld(canvas){
     bar:new THREE.CylinderGeometry(.035,.035,.96,8),
     crackBox:new RoundedBoxGeometry(.97,.97,.97,3,.1),
     orb:new THREE.SphereGeometry(.2,20,16),
+    eye:new THREE.SphereGeometry(.045,10,8), eyeHi:new THREE.SphereGeometry(.015,6,5), petal:new THREE.SphereGeometry(.055,8,6),
     pring:new THREE.TorusGeometry(.38,.03,8,40),
   };
   const mesh=(g,m,shadow=true)=>{const o=new THREE.Mesh(g,m); o.castShadow=shadow; o.receiveShadow=shadow; return o;};
@@ -84,7 +86,10 @@ export function createWorld(canvas){
   const make={
     '#':()=>{const g=new THREE.Group(); g.add(mesh(G.box,M.rock)); const c=mesh(G.cap,M.moss); c.userData.cap=true; g.add(c); g.userData.kind='#'; return g;},
     o:()=>{const g=new THREE.Group(), s=mesh(G.stone,M.stone); s.rotation.set(rand()*3,rand()*3,0); g.add(s); xray(g,G.stone,0xffb86b); return g;},
-    w:()=>{const g=new THREE.Group(), s=mesh(G.drop,M.water); g.add(s); const hi=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0xffffff})); hi.position.set(-.12,.16,.24); g.add(hi); xray(g,G.drop,0x55d8ff); g.userData.body=s; return g;},
+    w:()=>{const g=new THREE.Group(), s=mesh(G.drop,M.water); g.add(s); const hi=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0xffffff})); hi.position.set(-.12,.16,.24); g.add(hi); xray(g,G.drop,0x55d8ff);
+      const eyes=new THREE.Group(); const em=new THREE.MeshBasicMaterial({color:0x10204a}), wm=new THREE.MeshBasicMaterial({color:0xffffff});
+      for(const sx of [-1,1]){ const e=new THREE.Mesh(G.eye,em); e.position.set(sx*.115,.0,.318); e.scale.set(1,1.25,.55); eyes.add(e); const h=new THREE.Mesh(G.eyeHi,wm); h.position.set(sx*.115+.015,.03,.345); eyes.add(h); }
+      g.add(eyes); g.userData.body=s; g.userData.eyes=eyes; return g;},
     s:()=>{const g=new THREE.Group(); const ring=mesh(G.ring,M.metal,false); g.add(ring); const bud=mesh(G.bud,M.bud,false); g.add(bud); const pot=mesh(G.pot,M.soil); pot.position.y=-.28; g.add(pot); xray(g,G.bud,0xc8ff8a); g.userData={ring,bud}; return g;},
     T:()=>{const g=new THREE.Group(); const t=mesh(new THREE.CylinderGeometry(.07,.11,.5,10),M.trunk); t.position.y=-.24; g.add(t);
       [[0,.14,0,1.35],[.2,.02,.08,.95],[-.2,.05,-.06,1],[.02,.02,-.22,.85],[-.04,.0,.22,.85]].forEach(([x,y,z,s],i)=>{const l=mesh(G.leaf,i%2?M.leaf2:M.leaf); l.position.set(x,y,z); l.scale.setScalar(s); g.add(l);});
@@ -96,7 +101,7 @@ export function createWorld(canvas){
       const r1=new THREE.Mesh(G.pring,m), r2=new THREE.Mesh(G.pring,m); r2.rotation.x=Math.PI/2; g.add(r1,r2);
       const glow=new THREE.Mesh(G.orb,new THREE.MeshBasicMaterial({color:pair?0xff5ad7:0x4fe3ff,transparent:true,opacity:.18,depthWrite:false})); glow.scale.setScalar(1.9); g.add(glow);
       g.userData={r1,r2,core,glow,kind:'portal'}; return g;},
-    g:()=>{const g=new THREE.Group(); for(const a of [-.27,0,.27]) for(const axis of [0,1,2]){ for(const side of [-.47,.47]){const b=mesh(G.bar,M.metal,false); const p=[0,0,0]; p[(axis+1)%3]=a; p[(axis+2)%3]=side; b.position.set(...p); if(axis===0)b.rotation.z=Math.PI/2; if(axis===2)b.rotation.x=Math.PI/2; g.add(b);} } return g;},
+    g:()=>{const g=new THREE.Group(); for(const a of [-.17,.17]) for(const axis of [0,1,2]){ for(const side of [-.47,.47]){const b=mesh(G.bar,M.metal,false); const p=[0,0,0]; p[(axis+1)%3]=a; p[(axis+2)%3]=side; b.position.set(...p); if(axis===0)b.rotation.z=Math.PI/2; if(axis===2)b.rotation.x=Math.PI/2; g.add(b);} } return g;},
   };
 
   // ---- island group (rotates), pedestal (does not)
@@ -131,13 +136,13 @@ export function createWorld(canvas){
     layerMesh.rotation.x=-Math.PI/2; layerMesh.position.y=layerY-(n-1)/2; island.add(layerMesh);
   }
   function build(cells,size,g){
-    n=size; staticMap=new Map(); portals=[]; M.rock.transparent=M.moss.transparent=n>=5; M.rock.opacity=M.moss.opacity=n>=5?.74:1; M.rock.needsUpdate=M.moss.needsUpdate=true; if(frame) frame.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); if(layerMesh){ layerMesh.geometry.dispose(); layerMesh=null; } island.clear(); pieces=new Map(); statics=new THREE.Group(); island.add(statics);
+    showId++; n=size; staticMap=new Map(); portals=[]; M.rock.transparent=M.moss.transparent=n>=5; M.rock.opacity=M.moss.opacity=n>=5?.74:1; M.rock.needsUpdate=M.moss.needsUpdate=true; if(frame) frame.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); if(layerMesh){ layerMesh.geometry.dispose(); layerMesh=null; } island.clear(); pieces=new Map(); statics=new THREE.Group(); island.add(statics);
     const box=new THREE.BoxGeometry(n+.08,n+.08,n+.08);
     frame=new THREE.Group();
     frame.add(new THREE.Mesh(box,new THREE.MeshPhysicalMaterial({color:0xbfe8ff,transparent:true,opacity:.055,roughness:.02,side:THREE.BackSide,depthWrite:false})));
     const edges=new THREE.EdgesGeometry(box).attributes.position, up=new THREE.Vector3(0,1,0);
-    for(let i=0;i<edges.count;i+=2){const a=new THREE.Vector3().fromBufferAttribute(edges,i), b=new THREE.Vector3().fromBufferAttribute(edges,i+1); const rod=mesh(new THREE.CylinderGeometry(.035,.035,a.distanceTo(b),8),M.metal,false); rod.position.copy(a).lerp(b,.5); rod.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize()); frame.add(rod);
-      const knob=mesh(new THREE.SphereGeometry(.085,12,10),M.metal,false); knob.position.copy(a); frame.add(knob);}
+    for(let i=0;i<edges.count;i+=2){const a=new THREE.Vector3().fromBufferAttribute(edges,i), b=new THREE.Vector3().fromBufferAttribute(edges,i+1); const rod=mesh(new THREE.CylinderGeometry(.02,.02,a.distanceTo(b),8),M.frame,false); rod.position.copy(a).lerp(b,.5); rod.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize()); frame.add(rod);
+      const knob=mesh(new THREE.SphereGeometry(.05,12,10),M.frame,false); knob.position.copy(a); frame.add(knob);}
     // faint cell guides on the six walls
     const pts=[]; for(let i=1;i<n;i++){const t=-n/2+i, h=n/2; for(const s of [-h,h]) pts.push(t,s,-h,t,s,h, -h,s,t,h,s,t, s,t,-h,s,t,h, s,-h,t,s,h,t, t,-h,s,t,h,s, -h,t,s,h,t,s);}
     const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
@@ -175,7 +180,25 @@ export function createWorld(canvas){
     return {right:r,left:r.clone().negate(),away:f,near:f.clone().negate()};
   }
   const localGravity=q=>{const v=new THREE.Vector3(0,-1,0).applyQuaternion(q.clone().invert()); return DIRS.findIndex(d=>Math.round(v.x)===d[0]&&Math.round(v.y)===d[1]&&Math.round(v.z)===d[2]);};
-  const rotationFor=side=>new THREE.Quaternion().setFromUnitVectors(axes()[side],new THREE.Vector3(0,-1,0)).multiply(island.quaternion);
+  const rotationFor=(side,from)=>new THREE.Quaternion().setFromUnitVectors(axes()[side],new THREE.Vector3(0,-1,0)).multiply(from||island.quaternion);
+  function preview(base,side,k){ island.quaternion.copy(base); if(!side||k<=0) return; island.quaternion.slerp(rotationFor(side,base),.2*Math.min(1,k)); }
+  function bloomShow(onNote){
+    const my=showId, caps=[]; statics.traverse(o=>{ if(o.userData&&o.userData.cap) caps.push(o); });
+    for(let i=caps.length-1;i>0;i--){ const j=(rand()*(i+1))|0; [caps[i],caps[j]]=[caps[j],caps[i]]; }
+    const cols=[0xff8fc7,0xffd257,0xffffff,0xb48cff,0xff9a6b], mid=new THREE.MeshStandardMaterial({color:0xffe27a,emissive:0xffb300,emissiveIntensity:.5});
+    caps.slice(0,44).forEach((cap,i)=>setTimeout(()=>{
+      if(my!==showId) return;
+      const c=cols[i%5], pm=new THREE.MeshStandardMaterial({color:c,roughness:.5,emissive:c,emissiveIntensity:.3}), f=new THREE.Group();
+      for(let k=0;k<5;k++){ const a=k/5*6.283, p=new THREE.Mesh(G.petal,pm); p.position.set(Math.cos(a)*.13,0,Math.sin(a)*.13); p.scale.set(1.9,1,1.9); f.add(p); }
+      { const m=new THREE.Mesh(G.petal,mid); m.scale.setScalar(1.7); f.add(m); }
+      f.quaternion.copy(upQuat(localGravity(island.quaternion)));
+      const wp=cap.getWorldPosition(new THREE.Vector3()); island.worldToLocal(wp); wp.add(new THREE.Vector3(0,.13,0).applyQuaternion(f.quaternion)); f.position.copy(wp);
+      f.scale.setScalar(.01); island.add(f); tween(380,k=>f.scale.setScalar(Math.max(.01,1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2))));
+      burst(island.localToWorld(wp.clone()),c,5); if(onNote) onNote(i);
+    },350+i*55));
+    for(const [,p] of pieces) if(p.k==='T'){ const o=p.o; tween(700,k=>o.scale.setScalar(1+Math.sin(k*Math.PI)*.28)); }
+    view.taz+=.9; view.zoom=1.1;
+  }
 
   // ---- animation
   const tweens=[];
@@ -206,6 +229,7 @@ export function createWorld(canvas){
     for(const [,p] of pieces) if(p.moved){ p.moved=false; onEvent('land-'+p.k); const o=p.o; if(p.k==='w'){const q=upQuat(localGravity(island.quaternion)); o.quaternion.copy(q); tween(260,k=>{const s=Math.sin(k*Math.PI)*.22*(1-k*.4); o.userData.body.scale.set(1+s,1-s,1+s);});} }
   }
 
+  const _q=new THREE.Quaternion(); let showId=0;
   let time=0, last=performance.now(), running=true, idleSpin=true, shakeAmp=0, shakeOn=true;
   const shakeCam=a=>{ if(shakeOn) shakeAmp=Math.max(shakeAmp,a); };
 
@@ -253,6 +277,7 @@ export function createWorld(canvas){
     time+=dt; if(shakeAmp>.002) shakeAmp*=Math.pow(.02,dt); else shakeAmp=0;
     for(const p of portals){ const u=p.userData; u.r1.rotation.y+=dt*2.2; u.r2.rotation.z+=dt*1.7; u.glow.scale.setScalar(1.8+Math.sin(time*3+p.position.x)*.2); u.core.scale.setScalar(1+Math.sin(time*5)*.12); }
     stepParticles(dt);
+    for(const [,p] of pieces) if(p.k==='w'){ const e=p.o.userData.eyes; if(e){ p.o.getWorldQuaternion(_q); e.quaternion.copy(_q).invert().multiply(camera.quaternion); } }
     for(let i=tweens.length-1;i>=0;i--){const t=tweens[i]; t.t+=dt*1000; const k=Math.min(1,t.t/t.ms); t.fn(k); if(k===1){tweens.splice(i,1); t.done();}}
     if(idleSpin){view.taz+=dt*.12;}
     const s=1-Math.pow(.001,dt); view.az+=(view.taz-view.az)*s; view.el+=(view.tel-view.el)*s;
@@ -277,6 +302,7 @@ export function createWorld(canvas){
     setQuaternion(q){island.quaternion.copy(q);},
     setIdle(v){idleSpin=v; if(!v){const base=Math.round((view.taz-.5)/(Math.PI*2))*Math.PI*2; view.taz=base+.5;}},
     setRunning(v){running=v;},
+    preview, bloomShow, island,
     celebrate(){ shakeCam(.14); for(let i=0;i<6;i++) setTimeout(()=>burst(new THREE.Vector3((rand()-.5)*n,(rand()-.2)*n,(rand()-.5)*n),[0xffd257,0xff8fc7,0x8ff3ff,0xc8ff8a][i%4],26),i*120);},
     drag(dx,dy){view.taz-=dx*.0085; view.az=view.taz; view.tel=view.el=Math.max(.15,Math.min(1.15,view.tel+dy*.006));},
     snap(){view.taz=Math.round((view.taz-.5)/(Math.PI/2))*(Math.PI/2)+.5;},

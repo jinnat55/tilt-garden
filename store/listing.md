@@ -10,7 +10,7 @@ Turn a floating 3D island so rain finds the seeds. Daily garden, build your own.
 **Full description (English):**
 Tilt the whole island and everything loose falls: water, stones, all of it. Guide each drop into a seed and watch the garden bloom.
 
-- 90 handmade-feeling 3D puzzles in nine chapters, every one checked by a solver to be solvable
+- 90 3D puzzles in nine chapters, every one checked by a solver so it can always be solved
 - Wormholes that carry anything that falls in to their twin
 - Cracked rock that a falling stone shatters
 - Stones, golden grates and burning embers to plan around
