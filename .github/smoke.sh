@@ -5,7 +5,8 @@ mkdir -p smoke
 adb install -r app-debug.apk || { echo "install failed"; exit 1; }
 adb logcat -c
 adb shell am start -n com.jinnat55.tiltgarden/.MainActivity
-sleep 30
+sleep 40
+adb shell input keyevent KEYCODE_WAKEUP
 adb exec-out screencap -p > smoke/launch.png
 adb logcat -d > smoke/logcat.txt
 PID=$(adb shell pidof com.jinnat55.tiltgarden | tr -d '\r')
